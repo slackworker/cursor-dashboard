@@ -113,6 +113,25 @@ function extractUserTimestamp(raw: string): string | undefined {
   return value || undefined;
 }
 
+/**
+ * Cursor injects synthetic role=user rows (still wrapped in <user_query>) when
+ * background shells or Task subagents finish. They are not human prompts.
+ * Keep matching assistant text attached to the preceding real turn.
+ */
+const CURSOR_INTERNAL_USER_QUERY_RE = [
+  /^Briefly inform the user about the task result\b/i,
+  /^The beginning of the above subagent result is already visible to the user\b/i,
+  /^Perform any necessary follow-up actions in response to the subagent completion above\b/i,
+];
+
+/** Exported for unit-style checks / verify scripts. */
+export function isCursorInternalUserPrompt(raw: string): boolean {
+  const userQueryMatch = raw.match(/<user_query>\s*([\s\S]*?)\s*<\/user_query>/i);
+  const body = normalizePromptBody((userQueryMatch?.[1] ?? raw).trim());
+  if (!body) return false;
+  return CURSOR_INTERNAL_USER_QUERY_RE.some((re) => re.test(body));
+}
+
 export function getTranscriptTurns(sessionId: string): TranscriptTurn[] {
   const transcriptPath = resolveTranscriptPath(sessionId);
   if (!transcriptPath) return [];
@@ -162,6 +181,9 @@ export function getTranscriptTurns(sessionId: string): TranscriptTurn[] {
     if (record.role === "user") {
       const text = collectText(record);
       if (!text) continue;
+      // Skip Cursor shell/subagent continuation nudges; fold later assistant
+      // output into the open human turn instead of inventing new prompts.
+      if (isCursorInternalUserPrompt(text)) continue;
       flushPendingUser();
       pendingUser = {
         id: `${sessionId}::${turns.length + 1}`,
