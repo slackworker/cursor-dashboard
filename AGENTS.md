@@ -2,6 +2,9 @@
 
 本地看板：Cursor Hooks JSONL → Next.js API → 学习/会话 UI。
 
+- **运行环境**：主 checkout 在 **lab-01** `/home/alex/projects/cursor-learn-english`。Hooks 数据目录：`~/.local/share/cursor-learn-english/data`（勿写回仓库 `data/`）。
+- **主机 / 舰队**：无独立生产机部署；若涉及本机服务端口或邻机，查同级 **`device-ops`** [`hosts.md`](../device-ops/docs/inventory/hosts.md)。
+
 **优先改“管这件事的最小文件”。** 各包入口见对应目录的 `index.ts`。
 
 ## 改哪里
